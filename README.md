@@ -18,3 +18,6 @@ A lightweight starter repository for experimenting with Nintendo Wii-related not
 1. Add notes in Markdown.
 2. Keep entries concise and cite sources when possible.
 3. Prefer new files under the `docs/` directory for longer writeups.
+
+## Notes Index
+- [Wii Menu overview](docs/wii-menu.md)
