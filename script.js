@@ -1,268 +1,177 @@
-// Wii-style menu with Gamepad API support
-// Edit the `items` array to change channels/links and icons in /assets/
+/*** Appending following code to script.js ***/
+/* --- Footnote modals, PDF export via html2pdf, and external links --- */
 
-const items = [
-  { id: "mii", title: "Mii Plaza", url: "https://example.com/mii", img: "assets/icon-mii.svg" },
-  { id: "settings", title: "Settings", url: "https://example.com/settings", img: "assets/icon-settings.svg" },
-  { id: "photo", title: "Photo Channel", url: "https://example.com/photo", img: "assets/icon-photo.svg" },
-  { id: "weather", title: "Weather", url: "https://example.com/weather", img: "assets/icon-weather.svg" },
-  { id: "news", title: "News", url: "https://example.com/news", img: "assets/icon-news.svg" },
-  { id: "games", title: "Games", url: "https://example.com/games", img: "assets/icon-games.svg" },
-  { id: "store", title: "Shop", url: "https://example.com/shop", img: "assets/icon-store.svg" },
-  { id: "music", title: "Music", url: "https://example.com/music", img: "assets/icon-music.svg" },
-  { id: "friends", title: "Friends", url: "https://example.com/friends", img: "assets/icon-friends.svg" },
-  { id: "help", title: "Help", url: "https://example.com/help", img: "assets/icon-help.svg" },
-];
+// Default canonical links for footnotes (you may change these later)
+const canonicalLinks = {
+  a: 'https://en.wikipedia.org/wiki/GameCube',
+  c: 'https://en.wikipedia.org/wiki/Nintendo_Wi-Fi_Connection',
+  d: 'https://en.wikipedia.org/wiki/WiiConnect24',
+  e: 'https://en.wikipedia.org/wiki/Wii_Shop_Channel'
+};
 
-const menu = document.getElementById("wii-menu");
+// Reuse systemInfo and footnotes objects defined earlier in script.js; if not present, redefine minimally
+if(typeof systemInfo === 'undefined' || typeof footnotes === 'undefined'){
+  window.systemInfo = {
+    "System": "Wii system software",
+    "CPU": "IBM Broadway @ 729 MHz",
+    "Memory": "24 MB 1T-SRAM + 64 MB GDDR3 SDRAM",
+    "Storage": "512 MB flash memory",
+    "Removable storage": "SD card; GameCube Memory Card[a]",
+    "Display": "Video output formats (composite/component/others via adapter)",
+    "Graphics": "ATI Hollywood @ 243 MHz",
+    "Controller input": "Wii Remote (Plus); GameCube controller[a]; Nintendo DS; Wii Balance Board",
+    "Connectivity": "Wi‑Fi (802.11b/g); Bluetooth 2.0; 2 × USB 2.0[17]",
+    "Online services": "Nintendo Wi‑Fi Connection[c]; WiiConnect24[d]; Wii Shop Channel[e]"
+  };
+  window.footnotes = {
+    a: { title: 'GameCube compatibility', text: 'Some Wii models included GameCube controller ports and supported GameCube games and memory cards. Not all Wii revisions support GameCube controllers.' },
+    c: { title: 'Nintendo Wi‑Fi Connection (service)', text: 'Nintendo Wi‑Fi Connection was an online multiplayer service operated by Nintendo for Wii and DS games. The service has been discontinued (July 2014).' },
+    d: { title: 'WiiConnect24', text: 'WiiConnect24 allowed the Wii to stay connected for background updates and messages. The service was discontinued in 2013-2014 in many regions.' },
+    e: { title: 'Wii Shop Channel', text: 'Wii Shop Channel allowed users to purchase and download games and channels. The channel was discontinued; content availability may no longer exist.' }
+  };
+}
 
-function createTile(item, index){
-  const wrapper = document.createElement("div");
-  wrapper.className = "tile-wrapper";
-  wrapper.style.display = "flex";
-  wrapper.style.flexDirection = "column";
-  wrapper.style.alignItems = "center";
+// Panel DOM refs
+const panelElem = document.getElementById('system-panel');
+const panelBodyElem = document.getElementById('system-panel-body');
+const panelFootnotesElem = document.getElementById('system-panel-footnotes');
+const btnPdf = document.getElementById('system-pdf');
 
-  const btn = document.createElement("button");
-  btn.className = "tile";
-  btn.setAttribute("role","gridcell");
-  btn.setAttribute("aria-label", item.title);
-  btn.dataset.index = index;
-  btn.dataset.id = item.id;
+// Render panel content with footnote "More" buttons
+function renderPanelWithFootnoteButtons(){
+  if(!panelBodyElem) return;
+  panelBodyElem.innerHTML = '';
 
-  const icon = document.createElement("div");
-  icon.className = "icon";
+  const intro = document.createElement('p');
+  intro.style.color = '#445b5f';
+  intro.textContent = 'Below are system software/hardware details for the Wii. Click a footnote marker to jump to details, or click "More" for each footnote to see sources and open them.';
+  panelBodyElem.appendChild(intro);
 
-  const img = document.createElement("img");
-  img.src = item.img;
-  img.alt = item.title + " icon";
-  // If image fails to load, fallback to a tiny inline SVG data URL
-  img.onerror = () => { img.src = fallbackDataUrl(item.title[0]); };
+  const dl = document.createElement('dl');
+  dl.className = 'system-specs';
 
-  icon.appendChild(img);
-  btn.appendChild(icon);
-
-  const label = document.createElement("div");
-  label.className = "tile-label";
-  label.textContent = item.title;
-
-  wrapper.appendChild(btn);
-  wrapper.appendChild(label);
-
-  btn.addEventListener("click", () => {
-    window.open(item.url, "_blank");
-    // attempt haptic feedback if available
-    tryVibrateForButton();
+  Object.entries(systemInfo).forEach(([k,v]) => {
+    const dt = document.createElement('dt'); dt.textContent = k;
+    const dd = document.createElement('dd');
+    // replace markers [a], [c]... with clickable fn link and a 'More' button near footnotes area
+    const replaced = String(v).replace(/\[([a-z0-9]+)\]/gi, (m, id) => {
+      return ` <a href="#fn-${id}" class="fn-link" data-fn="${id}">[${id}]</a>`;
+    });
+    dd.innerHTML = replaced;
+    dl.appendChild(dt); dl.appendChild(dd);
   });
 
-  btn.addEventListener("mouseenter", () => btn.focus());
+  panelBodyElem.appendChild(dl);
 
-  return wrapper;
+  // Footnotes area with More buttons
+  panelFootnotesElem.innerHTML = '';
+  const h3 = document.createElement('h3'); h3.textContent = 'Footnotes'; panelFootnotesElem.appendChild(h3);
+
+  Object.entries(footnotes).forEach(([id, obj]) => {
+    const wrap = document.createElement('div'); wrap.id = `fn-${id}`; wrap.style.marginBottom = '10px';
+    const strong = document.createElement('strong'); strong.textContent = `[${id}] ${obj.title}`;
+    const p = document.createElement('div'); p.textContent = obj.text; p.style.marginTop = '6px';
+    // More button
+    const more = document.createElement('button'); more.className = 'panel-btn'; more.style.marginLeft = '10px'; more.textContent = 'More';
+    more.addEventListener('click', () => openFootnoteModal(id));
+    // Source link (open in new tab)
+    const src = document.createElement('a'); src.href = canonicalLinks[id] || '#'; src.target = '_blank'; src.rel = 'noopener'; src.textContent = 'Open source'; src.style.marginLeft = '10px'; src.className = 'fn-link';
+
+    wrap.appendChild(strong); wrap.appendChild(more); wrap.appendChild(src); wrap.appendChild(p);
+    panelFootnotesElem.appendChild(wrap);
+  });
+
+  // timestamp
+  const meta = document.createElement('div'); meta.style.marginTop = '10px'; meta.style.fontSize = '12px'; meta.style.color = '#6b7b80'; meta.textContent = `Rendered: ${new Date().toLocaleString()}`;
+  panelBodyElem.appendChild(meta);
 }
 
-function render(){
-  menu.innerHTML = "";
-  items.forEach((it, i) => {
-    menu.appendChild(createTile(it, i));
+// Footnote modal implementation
+let fnModalBackdrop = null;
+function createFnModal(){
+  if(fnModalBackdrop) return;
+  fnModalBackdrop = document.createElement('div'); fnModalBackdrop.className = 'fn-modal-backdrop';
+  const modal = document.createElement('div'); modal.className = 'fn-modal';
+  const close = document.createElement('button'); close.className = 'fn-close'; close.innerHTML = '&times;';
+  close.addEventListener('click', () => fnModalBackdrop.classList.remove('open'));
+  const title = document.createElement('h3'); title.id = 'fn-modal-title';
+  const body = document.createElement('div'); body.id = 'fn-modal-body'; body.style.marginTop = '8px';
+  const links = document.createElement('div'); links.className = 'fn-links'; links.id = 'fn-modal-links';
+  modal.appendChild(close); modal.appendChild(title); modal.appendChild(body); modal.appendChild(links);
+  fnModalBackdrop.appendChild(modal);
+  document.body.appendChild(fnModalBackdrop);
+}
+function openFootnoteModal(id){
+  createFnModal();
+  const obj = footnotes[id];
+  if(!obj) return;
+  document.getElementById('fn-modal-title').textContent = `${obj.title} [${id}]`;
+  document.getElementById('fn-modal-body').textContent = obj.text;
+  const links = document.getElementById('fn-modal-links'); links.innerHTML = '';
+  const srcUrl = canonicalLinks[id];
+  if(srcUrl){
+    const a = document.createElement('a'); a.href = srcUrl; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Open canonical source'; links.appendChild(a);
+  }
+  const closeBtn = document.createElement('button'); closeBtn.textContent = 'Close'; closeBtn.className = 'panel-btn'; closeBtn.style.marginLeft = '12px'; closeBtn.addEventListener('click', () => fnModalBackdrop.classList.remove('open'));
+  links.appendChild(closeBtn);
+  fnModalBackdrop.classList.add('open');
+}
+// Dismiss modal by clicking backdrop
+document.addEventListener('click', (e) => {
+  if(fnModalBackdrop && e.target === fnModalBackdrop) fnModalBackdrop.classList.remove('open');
+});
+
+// Attach handlers for fn-link clicks (scroll to footnote inside panel)
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('.fn-link');
+  if(!a) return;
+  e.preventDefault();
+  const id = a.dataset.fn || (a.getAttribute('href') || '').replace('#fn-','');
+  const target = document.getElementById(`fn-${id}`);
+  if(target){
+    if(!panelElem.classList.contains('open')) panelElem.classList.add('open');
+    target.scrollIntoView({behavior:'smooth', block:'center'});
+  }
+});
+
+// PDF export using html2pdf (client-side)
+if(btnPdf){
+  btnPdf.addEventListener('click', () => {
+    if(!panelElem.classList.contains('open')) panelElem.classList.add('open');
+    // small timeout to ensure panel is fully in DOM and visible
+    setTimeout(() => {
+      const opt = {
+        margin:       10,
+        filename:     'wii-system-info.pdf',
+        image:        { type: 'jpeg', quality: 0.95 },
+        html2canvas:  { scale: 2, useCORS: true },
+        jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+      html2pdf().set(opt).from(panelElem).save();
+    }, 420);
   });
 }
-render();
 
-/* ----- Keyboard / grid navigation ----- */
-function getColumns(){
-  return Number(getComputedStyle(document.documentElement).getPropertyValue("--columns")) || 5;
+// Wire up Download JSON button (if present)
+const btnJson = document.getElementById('system-download');
+if(btnJson){
+  btnJson.addEventListener('click', () => {
+    const obj = { systemInfo, footnotes, exportedAt: new Date().toISOString() };
+    const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = 'wii-system-info.json'; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  });
 }
 
-let focusedIndex = 0;
-const tileSelector = ".tile";
-function focusTile(index){
-  const tiles = menu.querySelectorAll(tileSelector);
-  if(!tiles[index]) return;
-  focusedIndex = index;
-  tiles[index].focus({preventScroll:true});
-  ensureInView(tiles[index]);
-}
-function ensureInView(el){
-  el.scrollIntoView({behavior:"smooth", block:"nearest", inline:"center"});
-}
+// Render the panel content initially when panel opens
+const origOpenPanel = window.openPanel || function(){ if(panelElem) panelElem.classList.add('open'); };
+function openPanelWithRender(){ renderPanelWithFootnoteButtons(); origOpenPanel(); }
+// Override existing global openPanel function if it exists
+window.openPanel = openPanelWithRender;
 
-document.addEventListener("keydown", (ev) => {
-  const cols = getColumns();
-  const total = items.length;
-  const key = ev.key;
+// If the wiiButton exists, rebind its click to openPanelWithRender
+const wiiBtn = document.getElementById('wii-button');
+if(wiiBtn){ wiiBtn.removeEventListener('click', window.openPanel); wiiBtn.addEventListener('click', () => { if(panelElem.classList.contains('open')) closePanel(); else openPanelWithRender(); }); }
 
-  const active = document.activeElement;
-  if(active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA")) return;
-
-  if(!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Enter"," "].includes(key)) return;
-
-  ev.preventDefault();
-
-  if(key === "Enter" || key === " "){ 
-    const tiles = menu.querySelectorAll(tileSelector);
-    const btn = tiles[focusedIndex];
-    if(btn) btn.click();
-    return;
-  }
-
-  let rowLen = cols;
-  let col = focusedIndex % rowLen;
-  let row = Math.floor(focusedIndex / rowLen);
-
-  if(key === "ArrowLeft"){ 
-    if(col > 0) focusedIndex -= 1;
-  } else if(key === "ArrowRight"){ 
-    if(col < rowLen - 1 && focusedIndex + 1 < total) focusedIndex += 1;
-  } else if(key === "ArrowUp"){ 
-    if(row > 0) focusedIndex -= rowLen;
-  } else if(key === "ArrowDown"){ 
-    if((row+1)*rowLen + col < total) focusedIndex += rowLen;
-  }
-
-  focusTile(Math.max(0, Math.min(total-1, focusedIndex)));
-});
-window.addEventListener("load", () => setTimeout(() => focusTile(0), 120));
-
-/* ----- Gamepad support ----- */
-/* We'll poll gamepads and translate D-pad / left stick to navigation + A button to activate. */
-
-let lastAxisTime = 0;
-let axisRepeatDelay = 400; // ms initial delay
-let axisRepeatRate = 120; // ms between repeats
-let axisState = { x: 0, y: 0 };
-const deadzone = 0.45;
-
-function pollGamepads(){
-  const gps = navigator.getGamepads ? navigator.getGamepads() : [];
-  for(let i=0;i<gps.length;i++){ 
-    const gp = gps[i];
-    if(!gp) continue;
-
-    // Some controllers map dpad to buttons 12-15, some use axes.
-    // Buttons: 0 is typically A, 12-15 are dpad up/down/left/right on many controllers.
-    handleGamepadButtons(gp.buttons);
-
-    // Axes mapping: left stick typically axes[0] (x), axes[1] (y)
-    const ax = gp.axes ? gp.axes[0] : 0;
-    const ay = gp.axes ? gp.axes[1] : 0;
-    const nx = Math.abs(ax) > deadzone ? Math.sign(ax) : 0;
-    const ny = Math.abs(ay) > deadzone ? Math.sign(ay) : 0;
-
-    // If axes changed to a new direction, move immediately; if held, repeat at rate
-    if(nx !== axisState.x || ny !== axisState.y){
-      axisState.x = nx; axisState.y = ny;
-      lastAxisTime = performance.now() - axisRepeatDelay; // allow immediate move
-    }
-
-    const now = performance.now();
-    if((nx !== 0 || ny !== 0) && now - lastAxisTime >= axisRepeatDelay){
-      // perform move
-      if(now - lastAxisTime >= axisRepeatDelay){
-        // move once then set repeat timing shorter for subsequent moves
-        moveByAxis(nx, ny);
-        lastAxisTime = now - (axisRepeatDelay - axisRepeatRate);
-        axisRepeatDelay = axisRepeatRate;
-      }
-    } else if(nx === 0 && ny === 0){
-      axisRepeatDelay = 400; // reset when released
-    }
-  }
-  requestAnimationFrame(pollGamepads);
-}
-
-function handleGamepadButtons(buttons){
-  if(!buttons) return;
-
-  // Map D-pad buttons to navigation if present
-  // Standard mapping: 12 up, 13 down, 14 left, 15 right
-  const up = buttons[12] && buttons[12].pressed;
-  const down = buttons[13] && buttons[13].pressed;
-  const left = buttons[14] && buttons[14].pressed;
-  const right = buttons[15] && buttons[15].pressed;
-
-  // A / primary button (0) to 'click'
-  const aBtn = buttons[0] && buttons[0].pressed;
-
-  // Simple edge detection to avoid repeated input flooding:
-  if(!handleGamepadButtons.prev) handleGamepadButtons.prev = {};
-  const prev = handleGamepadButtons.prev;
-
-  if(left && !prev.left) navLeft();
-  if(right && !prev.right) navRight();
-  if(up && !prev.up) navUp();
-  if(down && !prev.down) navDown();
-
-  if(aBtn && !prev.aBtn){
-    // Activate focused tile
-    const tiles = menu.querySelectorAll(tileSelector);
-    const btn = tiles[focusedIndex];
-    if(btn) btn.click();
-  }
-
-  prev.left = left; prev.right = right; prev.up = up; prev.down = down; prev.aBtn = aBtn;
-}
-
-function moveByAxis(nx, ny){
-  if(nx < 0) navLeft();
-  else if(nx > 0) navRight();
-
-  if(ny < 0) navUp();
-  else if(ny > 0) navDown();
-}
-
-/* Navigation helpers reuse grid logic */
-function navLeft(){ document.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft'})); }
-function navRight(){ document.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight'})); }
-function navUp(){ document.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp'})); }
-function navDown(){ document.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown'})); }
-
-/* Wake up the gamepad polling when a gamepad is connected or a button is pressed
-   (some browsers don't report axes until interaction happens). */
-window.addEventListener("gamepadconnected", (e) => {
-  console.log("Gamepad connected:", e.gamepad);
-});
-window.addEventListener("gamepaddisconnected", (e) => {
-  console.log("Gamepad disconnected:", e.gamepad);
-});
-
-// Start polling loop
-requestAnimationFrame(pollGamepads);
-
-// If user presses any gamepad button, we try to vibrate if supported
-function tryVibrateForButton(){
-  // Attempt to vibrate any connected gamepad with haptics
-  const gps = navigator.getGamepads ? navigator.getGamepads() : [];
-  for(let gp of gps){
-    if(!gp) continue;
-    if(gp.vibrationActuator && gp.vibrationActuator.playEffect){
-      try {
-        gp.vibrationActuator.playEffect("dual-rumble", {
-          duration: 50,
-          strongMagnitude: 0.2,
-          weakMagnitude: 0.3
-        }).catch(()=>{});
-      } catch(e){}
-    }
-  }
-}
-
-/* Fallback small SVG as data URL for missing icons */
-function fallbackDataUrl(letter){
-  const svg = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'>
-    <rect width='100' height='100' rx='12' fill='#6ce0ff'/>
-    <text x='50' y='62' text-anchor='middle' font-size='44' font-family='sans-serif' font-weight='700' fill='#022'>${letter}</text>
-  </svg>`;
-  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
-}
-
-/* Attempt to give initial focus to first tile */
-function initFocus(){
-  setTimeout(() => {
-    const tiles = menu.querySelectorAll(tileSelector);
-    if(tiles.length) {
-      tiles[0].focus({preventScroll:true});
-      focusedIndex = 0;
-    }
-  }, 120);
-}
-initFocus();
+// Ensure panel is initially closed
+if(panelElem) panelElem.classList.remove('open');

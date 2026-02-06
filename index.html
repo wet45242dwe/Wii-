@@ -3,25 +3,65 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Wii-style Menu Demo</title>
+  <title>Wii-style Menu Mockup</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <main class="app">
-    <header class="header">
-      <h1 class="title">Wii Menu</h1>
-      <p class="subtitle">Use arrow keys, gamepad D-pad / left stick, mouse to navigate • Enter / A to open</p>
+  <div class="scene">
+    <header class="menu-top">
+      <div class="grid" id="channel-grid" role="grid" aria-label="Wii style channels"></div>
+      <button class="page-indicator" id="next-page" aria-label="Next page">
+        <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5l8 7-8 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
     </header>
 
-    <section class="menu-wrap">
-      <section class="menu" id="wii-menu" role="grid" aria-label="Wii style channels"></section>
-    </section>
-
     <footer class="footer">
-      <small>Demo — customize items in <code>script.js</code>. Gamepad: connect a controller and press any button to wake.</small>
-    </footer>
-  </main>
+      <div class="footer-inner">
+        <div class="footer-left">
+          <button id="wii-button" class="circle-button" aria-label="Wii Home (open system info)">
+            <svg class="icon"><use href="assets/sprite.svg#icon-wii" /></svg>
+          </button>
+        </div>
 
+        <div class="footer-center">
+          <div class="clock" id="clock">12:00 AM</div>
+          <div class="date" id="date">Fri 1/1</div>
+        </div>
+
+        <div class="footer-right">
+          <button class="circle-button" aria-label="Mailbox">
+            <svg class="icon"><use href="assets/sprite.svg#icon-mail" /></svg>
+          </button>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Slide-up System Panel (hidden by default) -->
+    <aside id="system-panel" class="system-panel" role="dialog" aria-modal="true" aria-labelledby="system-panel-title" aria-hidden="true">
+      <div class="system-panel-handle" id="system-panel-handle" tabindex="0" aria-hidden="true"></div>
+
+      <div class="system-panel-header">
+        <h2 id="system-panel-title">Wii System Information</h2>
+        <div class="system-panel-controls">
+          <button id="system-print" class="panel-btn" title="Print">Print</button>
+          <button id="system-pdf" class="panel-btn" title="Download PDF">Download PDF</button>
+          <button id="system-download" class="panel-btn" title="Download JSON">Download JSON</button>
+          <button id="system-panel-close" class="panel-close" aria-label="Close system info">&times;</button>
+        </div>
+      </div>
+
+      <div class="system-panel-body" id="system-panel-body" tabindex="0">
+        <!-- Content injected by script.js -->
+      </div>
+
+      <div class="system-panel-footnotes" id="system-panel-footnotes" aria-hidden="false">
+        <!-- Footnote details injected by script.js -->
+      </div>
+    </aside>
+  </div>
+
+  <!-- html2pdf for PDF export (client-side) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.9.2/html2pdf.bundle.min.js" defer></script>
   <script src="script.js"></script>
 </body>
 </html>
